@@ -281,7 +281,11 @@ class BaseScraper {
             '--disable-setuid-sandbox',
             '--disable-gpu',
             '--single-process',
-            '--no-zygote'
+            '--no-zygote',
+            // Each launch otherwise leaves 2 chrome_crashpad_handler zombies under node (PID 1 in the container,
+            // which never reaps them); with Railway's pids.max=1000 they exhausted it mid-run (OOS, 2026-11-29: EAGAIN).
+            // --disable-crash-reporter/--disable-breakpad do not stop the handler; this does.
+            '--disable-crashpad-for-testing'
         ];
     }
 

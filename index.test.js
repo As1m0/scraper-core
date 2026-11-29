@@ -455,5 +455,8 @@ assert.throws(() => scraper.throwIfStopRequested(), /test stop/, 'throwIfStopReq
     assert.strictEqual(clean.proc.signalCode, 'SIGTERM', 'a normal close is left alone');
     await closeBrowserHard(null);
 
+    // No crashpad handler: it is never reaped under a PID-1 node and leaks 2 zombies per launch
+    assert.ok(new BaseScraper(1).getBrowserArgs('1.2.3.4:5').includes('--disable-crashpad-for-testing'));
+
     console.log('scraper-core self-check passed');
 })();
