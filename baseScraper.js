@@ -29,6 +29,9 @@ class BaseScraper {
         this.scraperName = options.scraperName || `Scraper-${shopId}`;
         this.debug = options.debug ?? false;
         this.useProxy = options.useProxy ?? true;
+        // Webshare country codes this shop may use (e.g. ['HU']); null = all. Kifli's Cloudflare has blocked
+        // every AT/CZ proxy and passed every HU one since 2026-11-28.
+        this.proxyCountries = options.proxyCountries ?? null;
         this.proxyList = [];
         this.proxies = [];
         this.logCallback = null;
@@ -77,6 +80,16 @@ class BaseScraper {
         if (this.useProxy) {
             this.proxies = await this.listProxies();
             if (!this.proxies?.length) throw new Error('No proxies retrieved from API.');
+
+            if (this.proxyCountries) {
+                const allowed = this.proxies.filter(p => this.proxyCountries.includes(p?.country_code));
+                if (allowed.length) {
+                    this.proxies = allowed;
+                } else {
+                    // ponytail: run on every proxy rather than not at all; the challenge rotation still copes
+                    this.log(`⚠️ No ${this.proxyCountries.join('/')} proxies in the list, using all of them`, 'WARN');
+                }
+            }
 
             this.proxyList = this.proxies
                 .filter(p => p?.proxy_address && p?.port)

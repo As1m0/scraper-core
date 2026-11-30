@@ -458,5 +458,24 @@ assert.throws(() => scraper.throwIfStopRequested(), /test stop/, 'throwIfStopReq
     // No crashpad handler: it is never reaped under a PID-1 node and leaks 2 zombies per launch
     assert.ok(new BaseScraper(1).getBrowserArgs('1.2.3.4:5').includes('--disable-crashpad-for-testing'));
 
+    // proxyCountries keeps only that shop's allowed countries, and falls back to all when none are left
+    const geo = new BaseScraper(3, { proxyCountries: ['HU'], listProxies: async () => [
+        { proxy_address: '1.1.1.1', port: 1, country_code: 'HU' },
+        { proxy_address: '2.2.2.2', port: 2, country_code: 'AT' },
+    ] });
+    geo.log = () => {};
+    await geo.init();
+    assert.deepStrictEqual(geo.proxyList, ['1.1.1.1:1'], 'only HU proxies for a HU-only shop');
+    const none = new BaseScraper(3, { proxyCountries: ['SK'], listProxies: async () => [{ proxy_address: '2.2.2.2', port: 2, country_code: 'AT' }] });
+    const warned = [];
+    none.log = (m, level) => warned.push(level);
+    await none.init();
+    assert.deepStrictEqual(none.proxyList, ['2.2.2.2:2'], 'no allowed proxy: use all rather than none');
+    assert.ok(warned.includes('WARN'));
+    const all = new BaseScraper(1, { listProxies: async () => [{ proxy_address: '2.2.2.2', port: 2, country_code: 'AT' }] });
+    all.log = () => {};
+    await all.init();
+    assert.deepStrictEqual(all.proxyList, ['2.2.2.2:2'], 'no proxyCountries: unchanged');
+
     console.log('scraper-core self-check passed');
 })();
