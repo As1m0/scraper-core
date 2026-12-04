@@ -268,12 +268,10 @@ class BaseScraper {
     isProxyError(err) {
         const isProxyFail = isProxyError(err);
 
-        // Mark the current proxy as failed if it's a proxy-related error
+        // This scraper's own proxy, not the pool's last pick: shops share the pool in one process, so that
+        // was often another shop's working proxy (2026-12-03: Kifli quarantined Pelenka's AT proxies).
         if (isProxyFail) {
-            const lastProxy = proxyPool.getLastUsedProxy();
-            if (lastProxy) {
-                proxyPool.quarantine(lastProxy, (msg) => this.log(`${msg} (proxy error)${this.uaSuffix()}`, 'WARN'), { shopId: this.shopId });
-            }
+            this.quarantineCurrentProxy('proxy error');
         }
 
         return isProxyFail;

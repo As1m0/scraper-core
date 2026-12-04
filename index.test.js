@@ -168,6 +168,12 @@ assert.ok(logs.some(m => m.includes('p12') && m.endsWith(`[UA ${uaLabel(pickedUa
 scraper.currentProxy = 'p13';
 scraper.quarantineCurrentProxy('browser launch timeout');
 assert.ok(logs.some(m => m.includes('p13') && !m.includes('[UA')), 'a launch failure must not carry a stale UA label');
+// isProxyError quarantines this scraper's proxy, not the pool's last pick (another shop's, 2026-12-03)
+const otherShopPick = proxyPool.getRandomProxy(['p20'], () => {}, 6);
+scraper.currentProxy = 'p14';
+assert.strictEqual(scraper.isProxyError(new Error('net::ERR_TIMED_OUT at https://www.kifli.hu/')), true);
+assert.strictEqual(proxyPool.isFailed('p14', 1), true, 'isProxyError must quarantine the scraper\'s own proxy');
+assert.strictEqual(proxyPool.isFailed(otherShopPick, 6), false, 'isProxyError must not quarantine another shop\'s proxy');
 
 scraper.requestStop('test stop');
 assert.throws(() => scraper.throwIfStopRequested(), /test stop/, 'throwIfStopRequested must throw the stop reason');
